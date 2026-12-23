@@ -74,6 +74,11 @@ object KeyguardAmbientIndicationAreaViewBinder {
                     }
                 }
                 launch {
+                    viewModel.lyricsShowing.collect { showing ->
+                        ambientIndicationArea.setShowingLyrics(showing)
+                    }
+                }
+                launch {
                     viewModel.ambientIndicationMusicState.collect { music ->
                         if (music != null) {
                             ambientIndicationArea.setAmbientMusic(
