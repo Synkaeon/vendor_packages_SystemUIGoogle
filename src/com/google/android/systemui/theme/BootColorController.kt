@@ -96,6 +96,6 @@ constructor(
     private companion object {
         const val TAG = "BootColorController"
         const val ACTION_BOOTANIM_STYLE_CHANGED =
-            "org.evolution.intent.action.BOOTANIM_STYLE_CHANGED"
+            "org.synkaeon.intent.action.BOOTANIM_STYLE_CHANGED"
     }
 }
