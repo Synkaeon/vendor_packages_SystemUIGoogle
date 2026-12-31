@@ -174,7 +174,7 @@ constructor(
             }
         }
 
-        if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
+        if (!isClipboardOnly) {
             provideActionButton(defaultActions.deleteButton(applicationScope))
         }
     }
