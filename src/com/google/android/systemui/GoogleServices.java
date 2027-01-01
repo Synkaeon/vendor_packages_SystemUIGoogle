@@ -6,6 +6,7 @@ package com.google.android.systemui;
 
 import android.content.Context;
 
+import android.content.pm.PackageManager;
 import com.android.systemui.Dumpable;
 import com.android.systemui.VendorServices;
 import com.android.systemui.dagger.SysUISingleton;
@@ -27,6 +28,8 @@ import javax.inject.Inject;
 @SysUISingleton
 public class GoogleServices extends VendorServices {
     private static final String FEATURE_QUICK_TAP = "com.google.android.feature.QUICK_TAP";
+
+    private static final String COLUMBUS_PACKAGE = "org.protonaosp.columbus";
 
     private final Context mContext;
     private final Lazy<ColumbusServiceWrapper> mColumbusStarter;
@@ -51,7 +54,9 @@ public class GoogleServices extends VendorServices {
         mAutorotateDataService.init();
         addService(mAutorotateDataService);
 
-        if (mContext.getPackageManager().hasSystemFeature(FEATURE_QUICK_TAP)) {
+        // The Columbus app does the same with a model that is part of it
+        if (mContext.getPackageManager().hasSystemFeature(FEATURE_QUICK_TAP)
+                && !isInstalled(COLUMBUS_PACKAGE)) {
             addService(mColumbusStarter.get());
         }
 
@@ -71,6 +76,15 @@ public class GoogleServices extends VendorServices {
             if (mServices.get(i) instanceof Dumpable) {
                 ((Dumpable) mServices.get(i)).dump(pw, args);
             }
+        }
+    }
+
+    private boolean isInstalled(String packageName) {
+        try {
+            mContext.getPackageManager().getApplicationInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
         }
     }
 
