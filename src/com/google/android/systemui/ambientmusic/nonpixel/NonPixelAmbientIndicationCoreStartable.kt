@@ -70,26 +70,50 @@ constructor(
         nonPixelAmbientIndicationService.started = true
         backgroundExecutor.execute { SavedSongs.clearLegacyHistory(context) }
 
-        val intentFilter =
+        val googleFilter =
             IntentFilter().apply {
                 addAction(NonPixelAmbientIndicationService.ACTION_AMBIENT_INDICATION_SHOW)
                 addAction(NonPixelAmbientIndicationService.ACTION_AMBIENT_INDICATION_EXPAND)
                 addAction(NonPixelAmbientIndicationService.ACTION_AMBIENT_INDICATION_HIDE)
                 addAction(NonPixelAmbientIndicationService.ACTION_UPDATE_QUICK_AFFORDANCE_STATE)
+                addAction(NonPixelAmbientIndicationService.ACTION_GOOGLE_ON_DEMAND_CLICK)
+            }
+        val localFilter =
+            IntentFilter().apply {
                 addAction(NonPixelAmbientIndicationService.ACTION_LOCAL_AMBIENT_INDICATION_SHOW)
                 addAction(NonPixelAmbientIndicationService.ACTION_LOCAL_AMBIENT_INDICATION_EXPAND)
                 addAction(NonPixelAmbientIndicationService.ACTION_LOCAL_AMBIENT_INDICATION_HIDE)
                 addAction(NonPixelAmbientIndicationService.ACTION_LOCAL_UPDATE_QUICK_AFFORDANCE_STATE)
                 addAction(NonPixelAmbientIndicationService.ACTION_LOCAL_ON_DEMAND_SEARCH)
-                addAction(NonPixelAmbientIndicationService.ACTION_GOOGLE_ON_DEMAND_CLICK)
+            }
+        val ambientMusicModFilter =
+            IntentFilter().apply {
                 addAction(NonPixelAmbientIndicationService.ACTION_AMM_AMBIENT_INDICATION_SHOW)
                 addAction(NonPixelAmbientIndicationService.ACTION_AMM_AMBIENT_INDICATION_HIDE)
             }
 
+        // These write on the lock screen and start the microphone, so not every app may send them
         context.registerReceiverAsUser(
             nonPixelAmbientIndicationService,
             UserHandle.ALL,
-            intentFilter,
+            googleFilter,
+            NonPixelAmbientIndicationService.PERMISSION_AMBIENT_INDICATION,
+            null,
+            Context.RECEIVER_EXPORTED,
+        )
+        context.registerReceiverAsUser(
+            nonPixelAmbientIndicationService,
+            UserHandle.ALL,
+            localFilter,
+            null,
+            null,
+            Context.RECEIVER_NOT_EXPORTED,
+        )
+        // Ambient Music Mod does not hold the permission, see onReceive()
+        context.registerReceiverAsUser(
+            nonPixelAmbientIndicationService,
+            UserHandle.ALL,
+            ambientMusicModFilter,
             null,
             null,
             Context.RECEIVER_EXPORTED,

@@ -367,6 +367,12 @@ class NonPixelAmbientIndicationService(
         }
 
         val action = intent.action ?: return
+        if (
+            (action == ACTION_AMM_AMBIENT_INDICATION_SHOW ||
+                action == ACTION_AMM_AMBIENT_INDICATION_HIDE) && !isAmbientMusicModInstalled()
+        ) {
+            return
+        }
         when (action) {
             ACTION_AMBIENT_INDICATION_HIDE,
             ACTION_LOCAL_AMBIENT_INDICATION_HIDE,
@@ -394,6 +400,14 @@ class NonPixelAmbientIndicationService(
             }
         }
     }
+
+    private fun isAmbientMusicModInstalled(): Boolean =
+        try {
+            context.packageManager.getPackageInfo(PACKAGE_AMM, 0)
+            true
+        } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+            false
+        }
 
     fun startOnDemandRecognition() {
         // The shortcut listens for a song near the phone. Playback on the phone
@@ -516,7 +530,10 @@ class NonPixelAmbientIndicationService(
         val favoritingIntent = getExtraParcelable<PendingIntent>(intent, EXTRA_FAVORITING_INTENT, EXTRA_LOCAL_FAVORITING_INTENT, "favoriting_intent")
         val iconOverride = getExtraInt(intent, EXTRA_ICON_OVERRIDE, EXTRA_LOCAL_ICON_OVERRIDE, "icon_override", default = 0)
         val iconDescription = getExtraString(intent, EXTRA_ICON_DESCRIPTION, EXTRA_LOCAL_ICON_DESCRIPTION, "icon_description")
-        val skipUnlock = getExtraBoolean(intent, EXTRA_SKIP_UNLOCK, EXTRA_LOCAL_SKIP_UNLOCK, "skip_unlock", default = false)
+        // Any app can send the Ambient Music Mod action, so it must not open things while locked
+        val skipUnlock =
+            intent.action != ACTION_AMM_AMBIENT_INDICATION_SHOW &&
+                getExtraBoolean(intent, EXTRA_SKIP_UNLOCK, EXTRA_LOCAL_SKIP_UNLOCK, "skip_unlock", default = false)
         val useExtendedInteraction = getExtraBoolean(intent, EXTRA_USE_EXTENDED_INTERACTION, EXTRA_LOCAL_USE_EXTENDED_INTERACTION, "use_extended_interaction", default = false)
         val ttlMillis = getTtlMillis(intent)
 
@@ -826,6 +843,9 @@ class NonPixelAmbientIndicationService(
         const val ACTION_LOCAL_ON_DEMAND_SEARCH = "com.google.android.systemui.ambientmusic.action.ON_DEMAND_SEARCH"
         const val ACTION_LOCAL_TOGGLE_SAVED_SONG = "com.google.android.systemui.ambientmusic.action.TOGGLE_SAVED_SONG"
         const val ACTION_GOOGLE_ON_DEMAND_CLICK = "com.google.intelligence.sense.ambientmusic.ondemand.AQA_CLICK"
+
+        const val PERMISSION_AMBIENT_INDICATION =
+            "com.google.android.ambientindication.permission.AMBIENT_INDICATION"
 
         const val PACKAGE_AMM = "com.kieronquinn.app.ambientmusicmod"
         const val PACKAGE_PAM = "com.kieronquinn.app.pixelambientmusic"
