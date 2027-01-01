@@ -31,6 +31,7 @@ object AmbientIndicationArtworkHelper {
     private const val TAG = "AmbientArtwork"
     private const val ART_HTTP_CONNECT_MS = 5000
     private const val ART_HTTP_READ_MS = 5000
+    private const val ART_MAX_BYTES = 5 * 1024 * 1024
 
     @JvmField @Volatile var lastArtworkResult: ArtworkResult? = null
 
@@ -106,7 +107,8 @@ object AmbientIndicationArtworkHelper {
                     requestMethod = "GET"
                 }
             if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { it.readBytes() }
+            val bytes = connection.inputStream.use { it.readNBytes(ART_MAX_BYTES + 1) }
+            if (bytes.size > ART_MAX_BYTES) return null
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (e: Exception) {
             Log.w(TAG, "Remote album art failed for $uri", e)
@@ -175,7 +177,8 @@ object AmbientIndicationArtworkHelper {
         val result = ArtworkResult(albumArtUri, layeredArtwork, colorScheme, smallIcon)
         lastArtworkResult = result
 
-        bitmap.recycle()
+        // A cover that already has the icon's size is used as the icon itself
+        if (smallIconBitmap !== bitmap) bitmap.recycle()
 
         mainHandler.post { callback(layeredArtwork, colorScheme, albumArtUri, smallIcon) }
     }
