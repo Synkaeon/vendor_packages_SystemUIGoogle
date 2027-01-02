@@ -9,6 +9,7 @@ import android.content.ClipData
 import android.content.ContentProvider
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemProperties
 import android.os.UserHandle
@@ -30,8 +31,7 @@ import kotlinx.coroutines.launch
 class ScreenshotListenerGoogle
 @Inject
 constructor(
-    // ??? Stock injects the application context but never reads it.
-    @Application context: Context,
+    @Application private val context: Context,
     private val accountManager: AccountManager,
     private val userManager: UserManager,
     private val broadcastSender: BroadcastSender,
@@ -40,7 +40,9 @@ constructor(
 
     override fun onScreenshotSaved(uri: Uri, user: UserHandle, packageName: String) {
         CoroutineScope(bgDispatcher).launch {
-            if (!isInternalDevice()) {
+            // Other phones also look like internal ones to the check below. Without the app of the
+            // system, any app with its name would learn what was captured.
+            if (!hasWatermarkApp() || !isInternalDevice()) {
                 return@launch
             }
             try {
@@ -67,6 +69,13 @@ constructor(
             }
         }
     }
+
+    private fun hasWatermarkApp(): Boolean =
+        try {
+            context.packageManager.getApplicationInfo(WATERMARK_PACKAGE, 0).isSystemApp
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
 
     private fun isInternalDevice(): Boolean {
         val devkeyAllow = SystemProperties.get("ro.boot.devkey-allow", "")
